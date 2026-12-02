@@ -31,3 +31,5 @@ For optional startup diagnostics create an empty `flyff-modloader.diagnostics` n
 The adapted FENB build belongs in `mods/FENB.dll`; keep its `LICENSES.txt`, existing `FENB.ini` and `FENB-presets/` in the game root. The loader invokes its optional DX9/Ex factory filters after all mods have loaded, including for On12 factories. This startup barrier prevents the first game device from bypassing the graphics mod. Old FENB proxy builds cannot be converted by renaming. In modloader builds use manual FENB updates while the game is closed; the legacy automatic installer is disabled. See [the mod contract](docs/MODS.md) for ownership, reentrancy and initialization rules.
 
 Source and history are independent of FENB and FTools. Generated binaries and bundled plugins are ignored and are not committed. No release has been published.
+
+Private-export forwarding preserves incoming registers and aligned resolver calls, then uses a cached tail jump. Tests also create a thread with a small reserved stack to catch driver-thread initialization regressions.

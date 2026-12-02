@@ -14,7 +14,9 @@ bool waitForMods() {
     return complete && GetCurrentThreadId() != loaderThread && !wrapping &&
         WaitForSingleObject(complete, INFINITE) == WAIT_OBJECT_0;
 }
-bool targetProcess() {
+// Keep the 64 KiB path buffer out of DllMain's frame on DLL_THREAD_ATTACH.
+// Driver-created threads can have a much smaller reserved stack than the game.
+__declspec(noinline) bool targetProcess() {
     wchar_t file[32768]{};
     const auto size = GetModuleFileNameW(nullptr, file, 32768);
     if(!size || size >= 32768) return false;

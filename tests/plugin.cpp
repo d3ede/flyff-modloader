@@ -2,7 +2,7 @@
 #include <cwchar>
 #include <d3d9.h>
 HMODULE self=nullptr;
-BOOL record(HINSTANCE module, const wchar_t* outputName) {
+__declspec(noinline) BOOL record(HINSTANCE module, const wchar_t* outputName) {
     wchar_t file[32768]{}, executable[32768]{};
     GetModuleFileNameW(module, file, 32768); GetModuleFileNameW(nullptr, executable, 32768);
     auto* leaf = wcsrchr(executable, L'\\'); if(!leaf) return FALSE;
