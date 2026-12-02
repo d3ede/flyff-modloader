@@ -33,3 +33,13 @@ The adapted FENB build belongs in `mods/FENB.dll`; keep its `LICENSES.txt`, exis
 Source and history are independent of FENB and FTools. Generated binaries and bundled plugins are ignored and are not committed. No release has been published.
 
 Private-export forwarding preserves incoming registers and aligned resolver calls, then uses a cached tail jump. Tests also create a thread with a small reserved stack to catch driver-thread initialization regressions.
+
+## FENB integration check
+
+After building both projects, run the disposable real-module test (FTools is optional):
+
+```powershell
+./tools/check-graphics-mod.ps1 -Compiler '<toolchain>/bin/i686-w64-mingw32-clang++.exe' -GraphicsMod '<FENB.dll>' -FTools '<FTools.dll>'
+```
+
+It checks FENB's filters inside the chain, DX9/Ex devices, COM identity, Present and Reset. An audit fixture accounts for outer Windows compatibility wrappers. All configuration and binaries are copied into a fresh build directory; the installed game is untouched. This does not establish live-game or all-overlay compatibility.
