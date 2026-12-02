@@ -1,6 +1,6 @@
 # flyff-modloader
 
-C++20 `d3d9.dll` proxy for 32-bit Windows Flyff (`Neuz.exe`). Forwards Direct3D 9 to the Windows system runtime, including Ex and ordinal exports. Does not wrap devices or modify rendering.
+C++20 `d3d9.dll` proxy for 32-bit Windows Flyff (`Neuz.exe`). Forwards Direct3D 9 to the Windows system runtime, including Ex and ordinal exports. Does not wrap devices or modify rendering itself. Graphics mods can filter factories through the [optional ABI](docs/MODS.md).
 
 At process startup a worker creates `mods/` next to the proxy and loads every direct regular `.asi` / `.dll` file, in one combined alphabetical order, case-insensitive ordinal comparison of the complete filenames. Extensions are case-insensitive; sorting is lexical (`10` before `2`), not natural. Subfolders, links and other extensions are skipped. Uses absolute paths, independent of the working directory. Successful modules remain loaded until exit; a load failure continues to the next file. A plugin crash is not isolated.
 
@@ -28,4 +28,6 @@ For FTools use the adapted `FTools.dll` in `mods/`, with its `LICENSE` and `lice
 
 For optional startup diagnostics create an empty `flyff-modloader.diagnostics` next to the proxy. The next launch writes `flyff-modloader.log` (UTF-8, overwritten each launch, bounded to 256 KiB): filename, tab, Win32 load error (`0` means success). Delete the marker to disable diagnostics. No network or telemetry.
 
-Source and history are independent of FTools. Generated binaries and bundled plugins are ignored and are not committed. No release has been published.
+The adapted FENB build belongs in `mods/FENB.dll`; keep its `LICENSES.txt`, existing `FENB.ini` and `FENB-presets/` in the game root. The loader invokes its optional DX9/Ex factory filters after all mods have loaded, including for On12 factories. This startup barrier prevents the first game device from bypassing the graphics mod. Old FENB proxy builds cannot be converted by renaming. In modloader builds use manual FENB updates while the game is closed; the legacy automatic installer is disabled. See [the mod contract](docs/MODS.md) for ownership, reentrancy and initialization rules.
+
+Source and history are independent of FENB and FTools. Generated binaries and bundled plugins are ignored and are not committed. No release has been published.

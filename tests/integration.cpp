@@ -43,6 +43,11 @@ int main(int argc, char** argv) {
         const std::string text(std::istreambuf_iterator<char>(log), {});
         assert(text.starts_with("00-broken.dll\t") && !text.starts_with("00-broken.dll\t0\n"));
         assert(text.find("10-alpha.ASI\t0\n") != std::string::npos);
+        std::ifstream wrapping(root / "wrapped.txt", std::ios::binary);
+        const std::string wrapped(std::istreambuf_iterator<char>(wrapping), {});
+        std::string expectedWrapping;
+        for(int i=0;i<32;++i) expectedWrapping+=expected; // DX9 + Ex, sixteen calls each.
+        assert(wrapped==expectedWrapping);
     }
     std::cout << "DX9 forwarding, ordinals and mod startup passed: " << argv[1] << '\n';
 }

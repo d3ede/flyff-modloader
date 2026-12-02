@@ -4,8 +4,8 @@ EXPORTS
     Ordinal17=proxy1 @17 NONAME
     Ordinal18=proxy2 @18 NONAME
     Ordinal19=proxy3 @19 NONAME
-    Direct3DCreate9On12=proxy4 @20
-    Direct3DCreate9On12Ex=proxy5 @21
+    Direct3DCreate9On12=Factory9On12 @20
+    Direct3DCreate9On12Ex=Factory9On12Ex @21
     Ordinal22=proxy6 @22 NONAME
     Ordinal23=proxy7 @23 NONAME
     Direct3DShaderValidatorCreate9=proxy8 @24
@@ -21,5 +21,5 @@ EXPORTS
     DebugSetLevel=proxy18 @34
     DebugSetMute=proxy19 @35
     Direct3D9EnableMaximizedWindowedModeShim=proxy20 @36
-    Direct3DCreate9=proxy21 @37
-    Direct3DCreate9Ex=proxy22 @38
+    Direct3DCreate9=Factory9 @37
+    Direct3DCreate9Ex=Factory9Ex @38

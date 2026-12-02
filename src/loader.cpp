@@ -1,8 +1,19 @@
 #include "mods.hpp"
+#include "factories.hpp"
 #include <fstream>
 
 namespace {
 HMODULE self = nullptr;
+HANDLE complete = nullptr;
+DWORD loaderThread = 0;
+std::vector<modloader::Wrap9> wrappers;
+std::vector<modloader::Wrap9Ex> extendedWrappers;
+thread_local bool wrapping = false;
+bool waitForMods() {
+    // A mod's own startup/probe device must not wait on the thread loading it.
+    return complete && GetCurrentThreadId() != loaderThread && !wrapping &&
+        WaitForSingleObject(complete, INFINITE) == WAIT_OBJECT_0;
+}
 bool targetProcess() {
     wchar_t file[32768]{};
     const auto size = GetModuleFileNameW(nullptr, file, 32768);
@@ -11,6 +22,7 @@ bool targetProcess() {
     return _wcsicmp(name ? name + 1 : file, L"Neuz.exe") == 0;
 }
 DWORD WINAPI start(void*) {
+    struct Finish { ~Finish() { SetEvent(complete); } } finish;
     try {
         wchar_t file[32768]{};
         const auto size = GetModuleFileNameW(self, file, 32768);
@@ -28,6 +40,12 @@ DWORD WINAPI start(void*) {
                 LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
             const auto error = library ? ERROR_SUCCESS : GetLastError();
             if(changed) SetThreadErrorMode(previous, nullptr);
+            if(library) {
+                if(const auto callback = GetProcAddress(library, "FlyffMod_WrapDirect3D9"))
+                    wrappers.push_back(reinterpret_cast<modloader::Wrap9>(callback));
+                if(const auto callback = GetProcAddress(library, "FlyffMod_WrapDirect3D9Ex"))
+                    extendedWrappers.push_back(reinterpret_cast<modloader::Wrap9Ex>(callback));
+            }
             // Hold each successful LoadLibrary reference until process exit.
             if(log) {
                 const auto name = path.filename().u8string();
@@ -44,6 +62,16 @@ DWORD WINAPI start(void*) {
     }
 }
 }
+void modloader::wrap(IDirect3D9** factory) {
+    if(!waitForMods()) return;
+    struct Scope { Scope() { wrapping=true; } ~Scope() { wrapping=false; } } scope;
+    for(const auto callback : wrappers) callback(factory);
+}
+void modloader::wrap(IDirect3D9Ex** factory) {
+    if(!waitForMods()) return;
+    struct Scope { Scope() { wrapping=true; } ~Scope() { wrapping=false; } } scope;
+    for(const auto callback : extendedWrappers) callback(factory);
+}
 BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID) {
     if(reason == DLL_PROCESS_ATTACH) {
         self = module; DisableThreadLibraryCalls(module);
@@ -52,7 +80,9 @@ BOOL WINAPI DllMain(HINSTANCE module, DWORD reason, LPVOID) {
             if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
                 reinterpret_cast<LPCWSTR>(&self), &pinned)) return FALSE;
             // Never load mods or wait under the loader lock.
-            const auto thread = CreateThread(nullptr, 0, start, nullptr, 0, nullptr);
+            complete = CreateEventW(nullptr, TRUE, FALSE, nullptr);
+            if(!complete) return FALSE;
+            const auto thread = CreateThread(nullptr, 0, start, nullptr, 0, &loaderThread);
             if(!thread) return FALSE;
             CloseHandle(thread);
         }

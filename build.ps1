@@ -4,14 +4,14 @@ Push-Location -LiteralPath $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force -Path $OutputDirectory,build | Out-Null
     $options=@('-std=c++20','-O2','-static','-Wall','-Wextra','-Isrc','-UNDEBUG')
-    & $Compiler @options -shared src/loader.cpp src/proxy.cpp src/d3d9.def '-Wl,--exclude-all-symbols' -o "$OutputDirectory/d3d9.dll"
+    & $Compiler @options -shared src/loader.cpp src/proxy.cpp src/factories.cpp src/d3d9.def '-Wl,--kill-at,--exclude-all-symbols' -o "$OutputDirectory/d3d9.dll"
     if($LASTEXITCODE){throw 'Modloader build failed'}
     node tools/verify-binary.mjs "$OutputDirectory/d3d9.dll"
     if($LASTEXITCODE){throw 'Modloader binary verification failed'}
     Copy-Item -LiteralPath README.md,README.ru.md -Destination $OutputDirectory -Force
     New-Item -ItemType Directory -Force -Path "$OutputDirectory/mods" | Out-Null
     if($Tests) {
-        & $Compiler @options -shared tests/plugin.cpp -o build/fixture.dll
+        & $Compiler @options -shared tests/plugin.cpp '-Wl,--kill-at' -o build/fixture.dll
         if($LASTEXITCODE){throw 'Plugin fixture build failed'}
         & $Compiler @options tests/integration.cpp -ld3d9 -o build/fixture.exe
         if($LASTEXITCODE){throw 'Integration fixture build failed'}
