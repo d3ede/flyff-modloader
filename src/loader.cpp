@@ -1,5 +1,6 @@
 #include "mods.hpp"
 #include "factories.hpp"
+#include "updates.hpp"
 #include <fstream>
 
 namespace {
@@ -34,15 +35,25 @@ DWORD WINAPI start(void*) {
         std::ofstream log;
         if(GetFileAttributesW((root / L"flyff-modloader.diagnostics").c_str()) != INVALID_FILE_ATTRIBUTES)
             log.open(root / L"flyff-modloader.log", std::ios::binary | std::ios::trunc);
-        modloader::load(root / L"mods", [&](const auto& path) {
+        std::filesystem::create_directories(root / L"mods");
+        auto updater=std::make_unique<modloader::updates::Updater>(root);
+        const auto paths=modloader::discover(root / L"mods");
+        // Apply all staged binaries before Windows can load a dependency early.
+        for(const auto& path:paths) updater->prepare(path);
+        for(const auto& path:paths) {
             // A malformed/incompatible mod must not show a modal OS error box.
             DWORD previous = 0;
             const auto changed = SetThreadErrorMode(SEM_FAILCRITICALERRORS | SEM_NOOPENFILEERRORBOX, &previous);
-            const auto library = LoadLibraryExW(path.c_str(), nullptr,
+            auto library = LoadLibraryExW(path.c_str(), nullptr,
                 LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
-            const auto error = library ? ERROR_SUCCESS : GetLastError();
+            auto error = library ? ERROR_SUCCESS : GetLastError();
+            if(!library && updater->rollbackFailedLoad(path)) {
+                library=LoadLibraryExW(path.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_APPLICATION_DIR|LOAD_LIBRARY_SEARCH_SYSTEM32);
+                error=library?ERROR_SUCCESS:GetLastError();
+            }
             if(changed) SetThreadErrorMode(previous, nullptr);
             if(library) {
+                updater->inspect(path,library);
                 if(const auto callback = GetProcAddress(library, "FlyffMod_WrapDirect3D9"))
                     wrappers.push_back(reinterpret_cast<modloader::Wrap9>(callback));
                 if(const auto callback = GetProcAddress(library, "FlyffMod_WrapDirect3D9Ex"))
@@ -56,7 +67,8 @@ DWORD WINAPI start(void*) {
                     log << '\t' << error << '\n'; log.flush();
                 }
             }
-        });
+        }
+        modloader::updates::Updater::launch(std::move(updater));
         return ERROR_SUCCESS;
     } catch(...) {
         OutputDebugStringW(L"flyff-modloader: cannot read/create mods / не удалось прочитать/создать mods\n");

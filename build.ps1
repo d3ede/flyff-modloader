@@ -3,8 +3,8 @@ $ErrorActionPreference='Stop'
 Push-Location -LiteralPath $PSScriptRoot
 try {
     New-Item -ItemType Directory -Force -Path $OutputDirectory,build | Out-Null
-    $options=@('-std=c++20','-O2','-static','-Wall','-Wextra','-Isrc','-UNDEBUG')
-    & $Compiler @options -shared src/loader.cpp src/proxy.cpp src/system.cpp src/factories.cpp src/d3d9.def '-Wl,--kill-at,--exclude-all-symbols' -o "$OutputDirectory/d3d9.dll"
+    $options=@('-std=c++20','-O2','-static','-Wall','-Wextra','-Isrc','-Iinclude','-UNDEBUG')
+    & $Compiler @options -shared src/loader.cpp src/proxy.cpp src/system.cpp src/factories.cpp src/updates.cpp src/update_network.cpp src/d3d9.def '-Wl,--kill-at,--exclude-all-symbols' -lwinhttp -lbcrypt -o "$OutputDirectory/d3d9.dll"
     if($LASTEXITCODE){throw 'Modloader build failed'}
     node tools/verify-binary.mjs "$OutputDirectory/d3d9.dll"
     if($LASTEXITCODE){throw 'Modloader binary verification failed'}
@@ -20,14 +20,24 @@ try {
         if($LASTEXITCODE){throw 'Plugin fixture build failed'}
         & $Compiler @options tests/integration.cpp -ld3d9 -o build/fixture.exe
         if($LASTEXITCODE){throw 'Integration fixture build failed'}
-        foreach($mode in @('empty','populated','inert')) {
+        & $Compiler @options -shared tests/update_plugin.cpp '-Wl,--kill-at' -o build/update-plugin.dll
+        if($LASTEXITCODE){throw 'Update ABI fixture build failed'}
+        & $Compiler @options -shared tests/failing_update.cpp -o build/failing-mod.dll
+        if($LASTEXITCODE){throw 'Failing module fixture build failed'}
+        & $Compiler @options tests/updates_test.cpp src/updates.cpp src/update_network.cpp -lwinhttp -lbcrypt -o build/mod-contract-tests.exe
+        if($LASTEXITCODE){throw 'Update transaction fixture build failed'}
+        $updateRoot=Join-Path $PSScriptRoot ('build/update-fixtures/'+[guid]::NewGuid().ToString('N'))
+        & './build/mod-contract-tests.exe' $updateRoot (Join-Path $PSScriptRoot 'build/fixture.dll') (Join-Path $PSScriptRoot 'build/update-plugin.dll') (Join-Path $PSScriptRoot 'build/failing-mod.dll')
+        if($LASTEXITCODE){throw 'Update transaction fixture failed'}
+        foreach($mode in @('empty','populated','managed','inert')) {
             # A fresh unique test root preserves all previous local files and data.
             $folder=Join-Path $PSScriptRoot ('build/fixtures/'+[guid]::NewGuid().ToString('N')+'/проверка')
             New-Item -ItemType Directory -Force -Path $folder | Out-Null
             Copy-Item -LiteralPath "$OutputDirectory/d3d9.dll" -Destination $folder
             $name=if($mode -eq 'inert'){'launcher.exe'}else{'Neuz.exe'}
             Copy-Item -LiteralPath build/fixture.exe -Destination (Join-Path $folder $name)
-            if($mode -eq 'populated') {
+            if($mode -eq 'populated' -or $mode -eq 'managed') {
+                if($mode -eq 'managed'){[IO.File]::WriteAllText("$folder/flyff-modloader.updates",'')}
                 New-Item -ItemType Directory -Force -Path "$folder/mods/subdirectory" | Out-Null
                 [IO.File]::WriteAllText("$folder/flyff-modloader.diagnostics",'')
                 [IO.File]::WriteAllText("$folder/mods/00-broken.dll",'invalid PE fixture')

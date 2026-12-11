@@ -12,7 +12,7 @@ try {
     & (Join-Path $repo 'build.ps1') -Compiler $Compiler -Tests -OutputDirectory (Join-Path $work 'bin')
     if($LASTEXITCODE){throw 'Release checks failed'}
     New-Item -ItemType Directory -Force -Path $stage | Out-Null
-    $files=@('d3d9.dll','README.md','README.ru.md','LICENSE','docs/MODS.md')
+    $files=@('d3d9.dll','README.md','README.ru.md','LICENSE','docs/MODS.md','docs/UPDATES.md','include/flyff_mod_updates.h')
     $files+=@(Get-ChildItem -LiteralPath (Join-Path $repo 'licenses') -File | ForEach-Object {'licenses/'+$_.Name})
     foreach($relative in $files){
         $source=if($relative -eq 'd3d9.dll'){Join-Path $work 'bin/d3d9.dll'}else{Join-Path $repo $relative}

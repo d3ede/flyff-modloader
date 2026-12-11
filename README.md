@@ -32,9 +32,17 @@ Only one proxy can occupy the root `d3d9.dll` name. Back up an existing graphics
 
 There is no hot reload or external process injection. Compatibility depends on the client and installed mods; live-game compatibility with every client or overlay has not been established.
 
+## Automatic mod updates (current source)
+
+This feature is **not included in the published f1 release**. In the current source, mods can opt in through an optional update export; other mods keep working unchanged. Updates are off by default. Create an empty `flyff-modloader.updates` beside `Neuz.exe` to enable updates for enrolled mods. To exclude one, create `mods/<complete filename>.updates-disabled`, for example `mods/Example.dll.updates-disabled`.
+
+Checks and downloads run in the background. Downloads require HTTPS, the declared size and SHA-256, and an x86 DLL. A prepared update replaces only its matching mod on a subsequent launch, before loading it. Settings and unrelated files stay in place. The previous binary is retained, and a LoadLibrary failure triggers restoration and retry of that binary. A crash inside a mod cannot be isolated. The loader itself is not updated by this mechanism.
+
+Removing the global marker also stops installation of cached updates. See the [publisher protocol, limits and recovery instructions](docs/UPDATES.md). The initial implementation updates one mod DLL/ASI; changes to resources or notices require a manual package update.
+
 ## Diagnostics
 
-Create an empty `flyff-modloader.diagnostics` beside `d3d9.dll` to enable `flyff-modloader.log`. Each line contains a filename, a tab and a Win32 load error (`0` means success). The UTF-8 log is overwritten at launch and limited to 256 KiB. Remove the marker to disable it. The loader uses no network or telemetry.
+Create an empty `flyff-modloader.diagnostics` beside `d3d9.dll` to enable `flyff-modloader.log`. Each line contains a filename, a tab and a Win32 load error (`0` means success). The UTF-8 log is overwritten at launch and limited to 256 KiB. Remove the marker to disable it. No telemetry is added. Network requests are made only for the optional updates described above.
 
 ## Build and verification
 
