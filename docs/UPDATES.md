@@ -1,6 +1,6 @@
 # Optional mod updates (ABI v1)
 
-This feature is implemented in the current source; it is not part of the published f1 loader. Mods without the export below continue loading normally. Adopting it does not change the graphics factory-filter ABI or the loader's 23 Direct3D exports.
+Available since flyff-modloader **f2**. Mods without the export below continue loading normally. Adopting it does not change the graphics factory-filter ABI or the loader's 23 Direct3D exports.
 
 ## User controls
 

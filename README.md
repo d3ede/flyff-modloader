@@ -32,9 +32,9 @@ Only one proxy can occupy the root `d3d9.dll` name. Back up an existing graphics
 
 There is no hot reload or external process injection. Compatibility depends on the client and installed mods; live-game compatibility with every client or overlay has not been established.
 
-## Automatic mod updates (current source)
+## Automatic mod updates
 
-This feature is **not included in the published f1 release**. In the current source, mods can opt in through an optional update export; other mods keep working unchanged. Updates are off by default. Create an empty `flyff-modloader.updates` beside `Neuz.exe` to enable updates for enrolled mods. To exclude one, create `mods/<complete filename>.updates-disabled`, for example `mods/Example.dll.updates-disabled`.
+Available since **f2**: mods can opt in through an optional update export; other mods keep working unchanged. Updates are off by default. Create an empty `flyff-modloader.updates` beside `Neuz.exe` to enable updates for enrolled mods. To exclude one, create `mods/<complete filename>.updates-disabled`, for example `mods/Example.dll.updates-disabled`.
 
 Checks and downloads run in the background. Downloads require HTTPS, the declared size and SHA-256, and an x86 DLL. A prepared update replaces only its matching mod on a subsequent launch, before loading it. Settings and unrelated files stay in place. The previous binary is retained, and a LoadLibrary failure triggers restoration and retry of that binary. A crash inside a mod cannot be isolated. The loader itself is not updated by this mechanism.
 
@@ -57,7 +57,7 @@ Tests use disposable executables, checking first-launch creation of an empty `mo
 Release versions use `f1`, `f2`, `f3`, and so on. To package a clean release from a committed revision:
 
 ```powershell
-./tools/package-release.ps1 -Compiler '<toolchain>/bin/i686-w64-mingw32-clang++.exe' -Version f1
+./tools/package-release.ps1 -Compiler '<toolchain>/bin/i686-w64-mingw32-clang++.exe' -Version f2
 ```
 
 The packaging script builds with tests in a fresh directory, copies an explicit file list, and rejects extra files or mod binaries. Output: a ZIP and SHA-256 checksum under `artifacts/`. CMake 3.24+ is also supported for Windows x86 (`cmake -S . -B build/cmake -A Win32` for MSVC); the documented release build uses PowerShell and LLVM-MinGW.

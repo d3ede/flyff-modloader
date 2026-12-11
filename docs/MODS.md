@@ -43,4 +43,4 @@ chain in a disposable directory. Never use a real installation as test data.
 
 ## Optional updates
 
-Mods may separately enroll in the [optional update protocol](UPDATES.md) using the public header in include/flyff_mod_updates.h. This is independent of graphics filtering and is not included in the published f1 loader. Existing mods need no changes unless they want managed updates.
+Mods may separately enroll in the [optional update protocol](UPDATES.md) using the public header in include/flyff_mod_updates.h. This is independent of graphics filtering and is available since loader f2. Existing mods need no changes unless they want managed updates.
