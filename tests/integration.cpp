@@ -38,7 +38,7 @@ int main(int argc, char** argv) {
         if(actual == expected) break;
         Sleep(25);
     } while(GetTickCount64() < until);
-    if(empty) assert(std::filesystem::is_directory(root / "mods"));
+    if(empty) { assert(std::filesystem::is_directory(root / "mods")); assert(std::filesystem::is_empty(root / "mods")); }
     else {
         assert(actual == expected);
         // The invalid first file must not prevent subsequent plugin loads.

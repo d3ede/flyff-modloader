@@ -8,7 +8,8 @@ try {
     if($LASTEXITCODE){throw 'Modloader build failed'}
     node tools/verify-binary.mjs "$OutputDirectory/d3d9.dll"
     if($LASTEXITCODE){throw 'Modloader binary verification failed'}
-    Copy-Item -LiteralPath README.md,README.ru.md -Destination $OutputDirectory -Force
+    Copy-Item -LiteralPath README.md,README.ru.md,LICENSE -Destination $OutputDirectory -Force
+    Copy-Item -LiteralPath licenses -Destination $OutputDirectory -Recurse -Force
     New-Item -ItemType Directory -Force -Path "$OutputDirectory/mods" | Out-Null
     if($Tests) {
         & $Compiler @options tests/forwarding_abi.cpp src/proxy.cpp -o build/forwarding-abi.exe

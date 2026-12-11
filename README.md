@@ -1,45 +1,59 @@
 # flyff-modloader
 
-C++20 `d3d9.dll` proxy for 32-bit Windows Flyff (`Neuz.exe`). Forwards Direct3D 9 to the Windows system runtime, including Ex and ordinal exports. Does not wrap devices or modify rendering itself. Graphics mods can filter factories through the [optional ABI](docs/MODS.md).
+[Русский](README.ru.md) · [Download](https://github.com/d3ede/flyff-modloader/releases/latest) · [Mod development](docs/MODS.md)
 
-At process startup a worker creates `mods/` next to the proxy and loads every direct regular `.asi` / `.dll` file, in one combined alphabetical order, case-insensitive ordinal comparison of the complete filenames. Extensions are case-insensitive; sorting is lexical (`10` before `2`), not natural. Subfolders, links and other extensions are skipped. Uses absolute paths, independent of the working directory. Successful modules remain loaded until exit; a load failure continues to the next file. A plugin crash is not isolated.
-
-Loading happens outside `DllMain`. DLL entry points run sequentially; plugins' own background initialization can overlap. Windows resolves dependencies before their parent, so dependencies can load earlier than their own sorted entry. Dependencies are searched in the plugin directory, application directory and Windows system directory; the global DLL search path is unchanged. No hot reload, external process injector, anti-cheat bypass or general client compatibility guarantee is provided.
-
-## Build and checks
-
-Windows, PowerShell 7, Node.js (built-in modules only), LLVM-MinGW `20261104` UCRT i686:
-
-```powershell
-./build.ps1 -Compiler '<toolchain>/bin/i686-w64-mingw32-clang++.exe' -Tests
-```
-
-Output: `dist/d3d9.dll`, `dist/mods/` and documentation. No game installation is modified. Tests launch disposable `Neuz.exe` fixtures under `build/`, checking real DX9/Ex forwarding, all ordinal exports, automatic directory creation, combined order, Unicode paths, invalid DLL continuation, ignored entries and inactivity in another process name. PE checks verify x86, exports and runtime dependencies.
-
-CMake 3.24+ also builds the proxy with a Windows x86 C++20 toolchain (`cmake -S . -B build/cmake -A Win32` for MSVC, then `cmake --build build/cmake --config Release`). The tested command is the PowerShell build above.
+A small C++20 mod loader for **Windows x86 Flyff clients using DirectX 9**. Place its `d3d9.dll` beside `Neuz.exe`; the loader forwards Direct3D calls to the Windows runtime and loads plugins from `mods/`.
 
 ## Install
 
-Close the game. Place `d3d9.dll` next to `Neuz.exe`; place x86 plugins in `mods/`. The folder is also created automatically on startup. Only `Neuz.exe` activates mod loading. Copy only trusted plugins. Keep plugins' required licenses and resources.
+1. Close the game and download the ZIP from [Releases](https://github.com/d3ede/flyff-modloader/releases).
+2. Extract it beside `Neuz.exe`. Keep the documentation and license notices.
+3. Start the game normally. **The first launch creates an empty `mods/` folder if it does not exist.**
+4. Close the game before adding or updating trusted x86 `.asi` / `.dll` mods in that folder.
 
-Only one proxy can own the name `d3d9.dll`. An existing FENB, ReShade or other graphics proxy must not be overwritten inadvertently. Proxy chaining is not implemented; placing a proxy in `mods/` does not establish a graphics forwarding chain. This project has not been verified alongside those proxies in the game.
-
-For FTools use the adapted `FTools.dll` in `mods/`, with its `LICENSE` and `licenses/` notices. Do not copy its `version.dll`; remove only a legacy startup loader confirmed to belong to FTools, and remove the old root FTools DLL when migrating. FTools settings stay in `%LOCALAPPDATA%/FTools/`. Use F10 after entering the world. The legacy FTools automatic installer is disabled in this layout; replace `mods/FTools.dll` manually while the game is closed, using a build with modloader support.
-
-For optional startup diagnostics create an empty `flyff-modloader.diagnostics` next to the proxy. The next launch writes `flyff-modloader.log` (UTF-8, overwritten each launch, bounded to 256 KiB): filename, tab, Win32 load error (`0` means success). Delete the marker to disable diagnostics. No network or telemetry.
-
-The adapted FENB build belongs in `mods/FENB.dll`; keep its `LICENSES.txt`, existing `FENB.ini` and `FENB-presets/` in the game root. The loader invokes its optional DX9/Ex factory filters after all mods have loaded, including for On12 factories. This startup barrier prevents the first game device from bypassing the graphics mod. Old FENB proxy builds cannot be converted by renaming. In modloader builds use manual FENB updates while the game is closed; the legacy automatic installer is disabled. See [the mod contract](docs/MODS.md) for ownership, reentrancy and initialization rules.
-
-Source and history are independent of FENB and FTools. Generated binaries and bundled plugins are ignored and are not committed. No release has been published.
-
-Private-export forwarding preserves incoming registers and aligned resolver calls, then uses a cached tail jump. Tests also create a thread with a small reserved stack to catch driver-thread initialization regressions.
-
-## FENB integration check
-
-After building both projects, run the disposable real-module test (FTools is optional):
-
-```powershell
-./tools/check-graphics-mod.ps1 -Compiler '<toolchain>/bin/i686-w64-mingw32-clang++.exe' -GraphicsMod '<FENB.dll>' -FTools '<FTools.dll>'
+```text
+Game/
+├── Neuz.exe
+├── d3d9.dll       ← flyff-modloader
+└── mods/          ← created automatically; initially empty
 ```
 
-It checks FENB's filters inside the chain, DX9/Ex devices, COM identity, Present and Reset. An audit fixture accounts for outer Windows compatibility wrappers. All configuration and binaries are copied into a fresh build directory; the installed game is untouched. This does not establish live-game or all-overlay compatibility.
+**The release contains no mods, game files or configuration.** A pre-existing `mods/` folder and its files are preserved. No installation into the game directory happens during a source build.
+
+Only one proxy can occupy the root `d3d9.dll` name. Back up an existing graphics proxy before replacing it. An old proxy placed in `mods/` does not automatically become a compatible graphics mod.
+
+## Loading behavior
+
+- Loads direct regular `.asi` and `.dll` files in one alphabetical sequence, without regard to case. Sorting uses complete filenames: `10-first.asi` precedes `2-second.dll`.
+- Skips subfolders, links and other extensions. Paths are resolved beside the loader, independently of the working directory.
+- Performs loading outside `DllMain`. DLL entry points run sequentially; background initialization started by mods can overlap. Windows can load dependencies before their own sorted position.
+- Keeps successfully loaded modules until exit and continues after a library load error. A crash inside a plugin is not isolated.
+- Activates only in `Neuz.exe`. Forwards DX9, Ex and ordinal exports; graphics mods can use the optional [factory-filter ABI](docs/MODS.md), including On12 factory entry points.
+
+There is no hot reload or external process injection. Compatibility depends on the client and installed mods; live-game compatibility with every client or overlay has not been established.
+
+## Diagnostics
+
+Create an empty `flyff-modloader.diagnostics` beside `d3d9.dll` to enable `flyff-modloader.log`. Each line contains a filename, a tab and a Win32 load error (`0` means success). The UTF-8 log is overwritten at launch and limited to 256 KiB. Remove the marker to disable it. The loader uses no network or telemetry.
+
+## Build and verification
+
+Requirements: Windows, PowerShell 7, Node.js (built-in modules only), and LLVM-MinGW **20261104 UCRT i686**.
+
+```powershell
+./build.ps1 -Compiler '<toolchain>/bin/i686-w64-mingw32-clang++.exe' -Tests -OutputDirectory build/clean
+```
+
+Tests use disposable executables, checking first-launch creation of an empty `mods/`, combined load order, Unicode paths, invalid DLL continuation, forwarding, ordinals and small thread stacks. The PE checker verifies x86, the 23-export ABI and static C++ runtime dependencies. They do not launch or modify an installed game.
+
+Release versions use `f1`, `f2`, `f3`, and so on. To package a clean release from a committed revision:
+
+```powershell
+./tools/package-release.ps1 -Compiler '<toolchain>/bin/i686-w64-mingw32-clang++.exe' -Version f1
+```
+
+The packaging script builds with tests in a fresh directory, copies an explicit file list, and rejects extra files or mod binaries. Output: a ZIP and SHA-256 checksum under `artifacts/`. CMake 3.24+ is also supported for Windows x86 (`cmake -S . -B build/cmake -A Win32` for MSVC); the documented release build uses PowerShell and LLVM-MinGW.
+
+## License
+
+Project code: [MIT](LICENSE). Notices for the statically linked toolchain runtime are preserved in [licenses/](licenses/). No plugin or game assets are bundled.
